@@ -2,24 +2,104 @@ package main
 
 import (
 	"fmt"
+	"io"
+	"strings"
 )
 
-func do(i interface{}) {
-	switch v := i.(type) {
-	case int:
-		fmt.Printf("Twice %v is %v\n", v, v*2)
-	case string:
-		fmt.Printf("%q is %v bytes long\n", v, len(v))
-	default:
-		fmt.Printf("I don't know about type %T!\n", v)
+func main() {
+	r := strings.NewReader("Hello, Reader!")
+
+	b := make([]byte, 8)
+
+	for {
+		n, err := r.Read(b)
+		fmt.Printf("n = %v err = %v b = %v\n", n, err, b)
+		fmt.Printf("b[:n] = %q\n", b[:n])
+
+		if err == io.EOF {
+			break
+		}
 	}
 }
 
-func main() {
-	do(21)
-	do("hello")
-	do(true)
-}
+// package main
+
+// import (
+// 	"fmt"
+// 	"math"
+// )
+
+// type ErrNegativeSqrt float64
+
+// func (e ErrNegativeSqrt) Error() string {
+// 	return fmt.Sprintf("cannot Sqrt negative number: %v", float64(e))
+// }
+
+// func Sqrt(x float64) (float64, error) {
+// 	if x < 0 {
+// 		return 0, ErrNegativeSqrt(x)
+// 	}
+// 	return math.Sqrt(x), nil
+// }
+
+// func main() {
+// 	fmt.Println(Sqrt(2))
+// 	fmt.Println(Sqrt(-2))
+// }
+
+// type MyError struct {
+// 	When time.Time
+// 	What string
+// }
+
+// func (e *MyError) Error() string {
+// 	return fmt.Sprintf("at %v, %s", e.When, e.What)
+// }
+
+// func run() error {
+// 	return &MyError{
+// 		time.Now(),
+// 		"it didn't work",
+// 	}
+// }
+
+// func main() {
+// 	if err := run(); err != nil {
+// 		fmt.Println(err)
+// 	}
+// }
+
+// package main
+
+// import "fmt"
+
+// func main() {
+// 	name := "Jack"
+// 	age := 25
+
+// 	s := fmt.Sprintf("%v is %v years old", name, age)
+
+// 	fmt.Println(s)
+// }
+
+// package main
+
+// import "fmt"
+
+// type Person struct {
+// 	Name string
+// 	Age  int
+// }
+
+// func (p Person) String() string {
+// 	return fmt.Sprintf("%v (%v years)", p.Name, p.Age)
+// }
+
+// func main() {
+// 	a := Person{"Arthur Dent", 42}
+// 	z := Person{"Zaphod Beeblebrox", 9001}
+// 	fmt.Println(a, z)
+// }
 
 // func main() {
 // 	var i interface{} = "45"

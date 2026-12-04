@@ -1,18 +1,38 @@
 package main
 
-import (
-	"strings"
-)
+import "fmt"
 
-func WordCount(s string) map[string]int {
-	counts := make(map[string]int)
-
-	for _, word := range strings.Fields(s) {
-		counts[word]++
-	}
-
-	return counts
+type Person2 struct {
+	Name string
+	Age  int
 }
+
+func (p Person2) String() string {
+	return fmt.Sprintf("%v (%v years)", p.Name, p.Age)
+}
+
+// func main() {
+// 	var i interface{} = 42
+
+// 	switch v := i.(type) {
+// 	case int:
+// 		fmt.Println(v * 2)
+// 	case float64:
+// 		fmt.Println(v * 2)
+// 	default:
+// 		fmt.Println("其他类型")
+// 	}
+// }
+
+// func WordCount(s string) map[string]int {
+// 	counts := make(map[string]int)
+
+// 	for _, word := range strings.Fields(s) {
+// 		counts[word]++
+// 	}
+
+// 	return counts
+// }
 
 // func main() {
 // 	wc.Test(WordCount)
