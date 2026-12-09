@@ -1,26 +1,91 @@
 package main
 
-import (
-	"fmt"
-	"io"
-	"strings"
-)
+import "fmt"
 
 func main() {
-	r := strings.NewReader("Hello, Reader!")
+	done := make(chan int)
 
-	b := make([]byte, 8)
+	close(done)
 
-	for {
-		n, err := r.Read(b)
-		fmt.Printf("n = %v err = %v b = %v\n", n, err, b)
-		fmt.Printf("b[:n] = %q\n", b[:n])
+	v1, ok1 := <-done
+	v2, ok2 := <-done
 
-		if err == io.EOF {
-			break
-		}
-	}
+	fmt.Println(v1, ok1)
+	fmt.Println(v2, ok2)
 }
+
+// func main() {
+// 	c := make(chan string, 1)
+
+// 	go func() {
+// 		time.Sleep(5 * time.Second)
+// 		c <- "任务完成"
+// 	}()
+
+// 	select {
+// 	case result := <-c:
+// 		fmt.Println(result)
+
+// 	case <-time.After(3 * time.Second):
+// 		fmt.Println("任务超时")
+// 	}
+
+// 	fmt.Println("程序结束")
+
+// package main
+
+// import (
+// 	"fmt"
+// 	"time"
+// )
+
+// func main() {
+// 	c1 := make(chan string)
+// 	c2 := make(chan string)
+
+// 	go func() {
+// 		time.Sleep(5 * time.Second)
+// 		c1 <- "服务器 A"
+// 	}()
+
+// 	go func() {
+// 		time.Sleep(1 * time.Second)
+// 		c2 <- "服务器 B"
+// 	}()
+
+// 	select {
+// 	case v := <-c1:
+// 		fmt.Println(v)
+
+// 	case v := <-c2:
+// 		fmt.Println(v)
+// 	}
+// }
+
+// type rot13Reader struct {
+// 	r io.Reader
+// }
+
+// func (rot rot13Reader) Read(p []byte) (int, error) {
+// 	n, err := rot.r.Read(p)
+
+// 	for i := 0; i < n; i++ {
+// 		switch {
+// 		case p[i] >= 'A' && p[i] <= 'Z':
+// 			p[i] = (p[i]-'A'+13)%26 + 'A'
+// 		case p[i] >= 'a' && p[i] <= 'z':
+// 			p[i] = (p[i]-'a'+13)%26 + 'a'
+// 		}
+// 	}
+// 	return n, err
+// }
+
+// func main() {
+// 	s := strings.NewReader("Lbh penpxrq gur pbqr!")
+// 	r := rot13Reader{s}
+
+// 	io.Copy(os.Stdout, &r)
+// }
 
 // package main
 

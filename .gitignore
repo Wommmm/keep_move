@@ -13,3 +13,7 @@ assets/models/
 .pytest_cache/
 *.pyc
 *.class
+December/Gogogo/go.sum
+.gitignore
+*.go.mod
+*.go.sum
