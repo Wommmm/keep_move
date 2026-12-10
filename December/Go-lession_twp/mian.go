@@ -2,25 +2,32 @@ package main
 
 import (
 	"fmt"
-	"go-learning/user"
-	"net/http"
+
+	"go-learning/handler"
+	"go-learning/middleware"
 
 	"github.com/gin-gonic/gin"
 )
 
-func getUser(c *gin.Context) {
-	u := user.NewUser("tom", 25)
-
-	c.JSON(http.StatusOK, u)
-}
-
 func main() {
 	r := gin.Default()
 
-	r.GET("/user", getUser)
+	r.Use(middleware.Timing)
 
-	err := r.Run("127.0.0.1:8080")
-	if err != nil {
+	public := r.Group("/users")
+
+	public.GET("", handler.ListUsers)
+	public.GET("/:id", handler.GetUser)
+
+	protected := r.Group("/users")
+
+	protected.Use(middleware.Auth)
+
+	protected.POST("", handler.CreateUser)
+	protected.PUT("/:id", handler.UpdateUser)
+	protected.DELETE("/:id", handler.DeleteUser)
+
+	if err := r.Run("127.0.0.1:8080"); err != nil {
 		fmt.Println(err)
 	}
 }
