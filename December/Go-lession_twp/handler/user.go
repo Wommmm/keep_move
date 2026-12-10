@@ -2,29 +2,17 @@ package handler
 
 import (
 	"net/http"
-	"strconv"
-	"sync"
 
+	"go-learning/repository"
 	"go-learning/user"
 
 	"github.com/gin-gonic/gin"
 )
 
-var users = map[string]user.User{
-	"1": user.NewUser("Tom", 20),
-	"2": user.NewUser("Alice", 25),
-	"3": user.NewUser("Jack", 30),
-}
-
-var mu sync.RWMutex
-var nextID = 4
-
 func GetUser(c *gin.Context) {
 	id := c.Param("id")
 
-	mu.RLock()
-	u, ok := users[id]
-	mu.RUnlock()
+	u, ok := repository.GetUser(id)
 
 	if !ok {
 		c.JSON(http.StatusNotFound, gin.H{
@@ -39,17 +27,7 @@ func GetUser(c *gin.Context) {
 func ListUsers(c *gin.Context) {
 	name := c.Query("name")
 
-	result := make([]user.User, 0)
-
-	mu.RLock()
-
-	for _, u := range users {
-		if name == "" || u.Name == name {
-			result = append(result, u)
-		}
-	}
-
-	mu.RUnlock()
+	result := repository.ListUsers(name)
 
 	c.JSON(http.StatusOK, result)
 }
@@ -57,22 +35,15 @@ func ListUsers(c *gin.Context) {
 func CreateUser(c *gin.Context) {
 	var u user.User
 
-	err := c.ShouldBindJSON(&u)
-
-	if err != nil {
+	if err := c.ShouldBindJSON(&u); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error":  "Invalid user data",
 			"detail": err.Error(),
 		})
 		return
 	}
-	mu.Lock()
 
-	id := strconv.Itoa(nextID)
-	nextID++
-	users[id] = u
-
-	mu.Unlock()
+	id := repository.CreateUser(u)
 
 	c.JSON(http.StatusCreated, gin.H{
 		"id":   id,
@@ -94,22 +65,14 @@ func UpdateUser(c *gin.Context) {
 		return
 	}
 
-	mu.Lock()
-
-	_, ok := users[id]
+	ok := repository.UpdateUser(id, u)
 
 	if !ok {
-		mu.Unlock()
-
 		c.JSON(http.StatusNotFound, gin.H{
 			"error": "User not found",
 		})
 		return
 	}
-
-	users[id] = u
-
-	mu.Unlock()
 
 	c.JSON(http.StatusOK, u)
 }
@@ -117,22 +80,14 @@ func UpdateUser(c *gin.Context) {
 func DeleteUser(c *gin.Context) {
 	id := c.Param("id")
 
-	mu.Lock()
-
-	_, ok := users[id]
+	ok := repository.DeleteUser(id)
 
 	if !ok {
-		mu.Unlock()
-
 		c.JSON(http.StatusNotFound, gin.H{
 			"error": "User not found",
 		})
 		return
 	}
-
-	delete(users, id)
-
-	mu.Unlock()
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "User deleted",
