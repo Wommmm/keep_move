@@ -4,19 +4,19 @@ import (
 	"strconv"
 	"sync"
 
-	"go-learning/user"
+	"go-learning/model"
 )
 
-var users = map[string]user.User{
-	"1": user.NewUser("Tom", 20),
-	"2": user.NewUser("Alice", 25),
-	"3": user.NewUser("Jack", 30),
+var users = map[string]model.User{
+	"1": model.NewUser("Tom", 20),
+	"2": model.NewUser("Alice", 25),
+	"3": model.NewUser("Jack", 30),
 }
 
 var mu sync.RWMutex
 var nextID = 4
 
-func GetUser(id string) (user.User, bool) {
+func GetUser(id string) (model.User, bool) {
 	mu.RLock()
 	defer mu.RUnlock()
 
@@ -25,11 +25,11 @@ func GetUser(id string) (user.User, bool) {
 	return u, ok
 }
 
-func ListUsers(name string) []user.User {
+func ListUsers(name string) []model.User {
 	mu.RLock()
 	defer mu.RUnlock()
 
-	result := make([]user.User, 0)
+	result := make([]model.User, 0)
 
 	for _, u := range users {
 		if name == "" || u.Name == name {
@@ -40,7 +40,7 @@ func ListUsers(name string) []user.User {
 	return result
 }
 
-func CreateUser(u user.User) string {
+func CreateUser(u model.User) string {
 	mu.Lock()
 	defer mu.Unlock()
 
@@ -52,7 +52,7 @@ func CreateUser(u user.User) string {
 	return id
 }
 
-func UpdateUser(id string, u user.User) bool {
+func UpdateUser(id string, u model.User) bool {
 	mu.Lock()
 	defer mu.Unlock()
 

@@ -5,13 +5,13 @@ import (
 	"strings"
 
 	"go-learning/repository"
-	"go-learning/user"
+	"go-learning/model"
 )
 
 var ErrInvalidName = errors.New("Name cannot be blank")
 var ErrUserNotFound = errors.New("User not found")
 
-func normalizeUser(u user.User) (user.User, error) {
+func normalizeUser(u model.User) (model.User, error) {
 	u.Name = strings.TrimSpace(u.Name)
 
 	if u.Name == "" {
@@ -21,7 +21,7 @@ func normalizeUser(u user.User) (user.User, error) {
 	return u, nil
 }
 
-func CreateUser(u user.User) (string, user.User, error) {
+func CreateUser(u model.User) (string, model.User, error) {
 	u, err := normalizeUser(u)
 
 	if err != nil {
@@ -33,7 +33,7 @@ func CreateUser(u user.User) (string, user.User, error) {
 	return id, u, nil
 }
 
-func UpdateUser(id string, u user.User) (user.User, error) {
+func UpdateUser(id string, u model.User) (model.User, error) {
 	u, err := normalizeUser(u)
 
 	if err != nil {

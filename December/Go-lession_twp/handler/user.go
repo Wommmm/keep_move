@@ -3,8 +3,10 @@ package handler
 import (
 	"net/http"
 
+	"go-learning/model"
+
 	"go-learning/repository"
-	"go-learning/user"
+	"go-learning/service"
 
 	"github.com/gin-gonic/gin"
 )
@@ -33,17 +35,23 @@ func ListUsers(c *gin.Context) {
 }
 
 func CreateUser(c *gin.Context) {
-	var u user.User
+	var u model.User
 
 	if err := c.ShouldBindJSON(&u); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"error":  "Invalid user data",
-			"detail": err.Error(),
+			"error": "Invalid user data",
 		})
 		return
 	}
 
-	id := repository.CreateUser(u)
+	id, u, err := service.CreateUser(u)
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
 
 	c.JSON(http.StatusCreated, gin.H{
 		"id":   id,
@@ -55,21 +63,27 @@ func CreateUser(c *gin.Context) {
 func UpdateUser(c *gin.Context) {
 	id := c.Param("id")
 
-	var u user.User
+	var u model.User
 
 	if err := c.ShouldBindJSON(&u); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"error":  "Invalid user data",
-			"detail": err.Error(),
+			"error": "Invalid user data",
 		})
 		return
 	}
 
-	ok := repository.UpdateUser(id, u)
+	u, err := service.UpdateUser(id, u)
 
-	if !ok {
+	if err == service.ErrUserNotFound {
 		c.JSON(http.StatusNotFound, gin.H{
-			"error": "User not found",
+			"error": err.Error(),
+		})
+		return
+	}
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": err.Error(),
 		})
 		return
 	}
