@@ -1,8 +1,8 @@
 package model
 
 type User struct {
-	Name string `json:"name" binding:"required,max=50"`
-	Age  int    `json:"age" binding:"gte=0,lte=150"`
+	Name string
+	Age  int
 }
 
 func NewUser(name string, age int) User {
