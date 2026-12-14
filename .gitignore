@@ -7,6 +7,7 @@ assets/models/
 *.pt
 *.safetensors
 .env
+.env.*
 .vscode/
 .tools/
 .cache/
