@@ -10,9 +10,16 @@ import (
 )
 
 type User struct {
-	ID   int
-	Name string
-	Age  int
+	ID      int
+	Name    string
+	Age     int
+	Servers []Server `gorm:"foreignKey:UserID"`
+}
+
+type Server struct {
+	ID     int
+	Name   string
+	UserID int
 }
 
 func main() {
@@ -35,28 +42,22 @@ func main() {
 	}
 	defer sqlDB.Close()
 
-	// 查询需要删除的用户
-	var u User
+	var users []User
 
 	result := db.Debug().
-		Where("name = ?", "Kevin-GORM").
-		Order("id DESC").
-		First(&u)
+		Preload("Servers").
+		Find(&users)
 
 	if result.Error != nil {
 		fmt.Println(result.Error)
 		return
 	}
 
-	fmt.Println("准备删除:", u)
+	for _, u := range users {
+		fmt.Println("用户:", u.Name)
 
-	// 删除用户
-	result = db.Debug().Delete(&u)
-
-	if result.Error != nil {
-		fmt.Println(result.Error)
-		return
+		for _, s := range u.Servers {
+			fmt.Println("  服务器:", s.Name)
+		}
 	}
-
-	fmt.Println("删除记录数:", result.RowsAffected)
 }

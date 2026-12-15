@@ -1,128 +1,134 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
+	"strconv"
 
-	"go-learning/dto"
-	"go-learning/model"
-	"go-learning/repository"
 	"go-learning/service"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
-func GetUser(c *gin.Context) {
-	id := c.Param("id")
+type UserHandler struct {
+	service *service.UserService
+}
 
-	u, ok := repository.GetUser(id)
+func NewUserHandler(s *service.UserService) *UserHandler {
+	return &UserHandler{service: s}
+}
 
-	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{
-			"error": "User not found",
-		})
+type UserRequest struct {
+	Name string `json:"name" binding:"required"`
+	Age  *int   `json:"age" binding:"required,gte=0"`
+}
+
+func (h *UserHandler) GetAll(c *gin.Context) {
+	users, err := h.service.GetAll()
+	if err != nil {
+		handleError(c, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, toUserResponse(u))
+	c.JSON(http.StatusOK, users)
 }
 
-func ListUsers(c *gin.Context) {
-	name := c.Query("name")
-
-	users := repository.ListUsers(name)
-
-	result := make([]dto.UserResponse, 0, len(users))
-
-	for _, u := range users {
-		result = append(result, toUserResponse(u))
+func (h *UserHandler) GetByID(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
 	}
 
-	c.JSON(http.StatusOK, result)
+	user, err := h.service.GetByID(id)
+	if err != nil {
+		handleError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, user)
 }
 
-func CreateUser(c *gin.Context) {
-	var req dto.UserRequest
+func (h *UserHandler) Create(c *gin.Context) {
+	var req UserRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "Invalid user data",
+			"error": "invalid request",
 		})
 		return
 	}
 
-	u := model.NewUser(req.Name, *req.Age)
-
-	id, u, err := service.CreateUser(u)
-
+	user, err := h.service.Create(req.Name, *req.Age)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": err.Error(),
-		})
+		handleError(c, err)
 		return
 	}
 
-	response := dto.CreateUserResponse{
-		ID:   id,
-		Name: u.Name,
-		Age:  u.Age,
-	}
-
-	c.JSON(http.StatusCreated, response)
+	c.JSON(http.StatusCreated, user)
 }
 
-func UpdateUser(c *gin.Context) {
-	id := c.Param("id")
+func (h *UserHandler) Update(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
 
-	var req dto.UserRequest
-
+	var req UserRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "Invalid user data",
+			"error": "invalid request",
 		})
 		return
 	}
 
-	u := model.NewUser(req.Name, *req.Age)
-
-	u, err := service.UpdateUser(id, u)
-
-	if err == service.ErrUserNotFound {
-		c.JSON(http.StatusNotFound, gin.H{
-			"error": err.Error(),
-		})
-		return
-	}
-
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": err.Error(),
-		})
-		return
-	}
-
-	c.JSON(http.StatusOK, toUserResponse(u))
-}
-
-func DeleteUser(c *gin.Context) {
-	id := c.Param("id")
-
-	ok := repository.DeleteUser(id)
-
-	if !ok {
-		c.JSON(http.StatusNotFound, gin.H{
-			"error": "User not found",
-		})
+	if _, err := h.service.Update(id, req.Name, *req.Age); err != nil {
+		handleError(c, err)
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"message": "User deleted",
+		"message": "updated",
 	})
 }
 
-func toUserResponse(u model.User) dto.UserResponse {
-	return dto.UserResponse{
-		Name: u.Name,
-		Age:  u.Age,
+func (h *UserHandler) Delete(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
 	}
+
+	if err := h.service.Delete(id); err != nil {
+		handleError(c, err)
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}
+
+func parseID(c *gin.Context) (uint, bool) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, strconv.IntSize)
+	if err != nil || id == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "invalid id",
+		})
+		return 0, false
+	}
+
+	return uint(id), true
+}
+
+func handleError(c *gin.Context, err error) {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		c.JSON(http.StatusNotFound, gin.H{
+			"error": "user not found",
+		})
+		return
+	}
+
+	c.Error(err)
+
+	c.JSON(http.StatusInternalServerError, gin.H{
+		"error": "internal server error",
+	})
 }

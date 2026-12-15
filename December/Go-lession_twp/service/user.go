@@ -4,47 +4,73 @@ import (
 	"errors"
 	"strings"
 
-	"go-learning/repository"
 	"go-learning/model"
+	"go-learning/repository"
+
+	"gorm.io/gorm"
 )
 
 var ErrInvalidName = errors.New("Name cannot be blank")
 var ErrUserNotFound = errors.New("User not found")
 
-func normalizeUser(u model.User) (model.User, error) {
-	u.Name = strings.TrimSpace(u.Name)
-
-	if u.Name == "" {
-		return u, ErrInvalidName
-	}
-
-	return u, nil
+type UserService struct {
+	repo *repository.UserRepository
 }
 
-func CreateUser(u model.User) (string, model.User, error) {
-	u, err := normalizeUser(u)
-
-	if err != nil {
-		return "", u, err
-	}
-
-	id := repository.CreateUser(u)
-
-	return id, u, nil
+func NewUserService(repo *repository.UserRepository) *UserService {
+	return &UserService{repo: repo}
 }
 
-func UpdateUser(id string, u model.User) (model.User, error) {
-	u, err := normalizeUser(u)
+func (s *UserService) GetAll(name string) ([]model.User, error) {
+	return s.repo.GetAll(name)
+}
 
+func (s *UserService) GetByID(id uint) (*model.User, error) {
+	user, err := s.repo.GetByID(id)
+	return user, userLookupError(err)
+}
+
+func (s *UserService) Create(name string, age int) (*model.User, error) {
+	user, err := normalizeUser(name, age)
 	if err != nil {
-		return u, err
+		return nil, err
 	}
 
-	ok := repository.UpdateUser(id, u)
+	if err := s.repo.Create(user); err != nil {
+		return nil, err
+	}
+	return user, nil
+}
 
-	if !ok {
-		return u, ErrUserNotFound
+func (s *UserService) Update(id uint, name string, age int) (*model.User, error) {
+	user, err := normalizeUser(name, age)
+	if err != nil {
+		return nil, err
 	}
 
-	return u, nil
+	if err := s.repo.Update(id, user.Name, user.Age); err != nil {
+		return nil, userLookupError(err)
+	}
+	user.ID = id
+	return user, nil
+}
+
+func (s *UserService) Delete(id uint) error {
+	return userLookupError(s.repo.Delete(id))
+}
+
+func normalizeUser(name string, age int) (*model.User, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return nil, ErrInvalidName
+	}
+
+	return &model.User{Name: name, Age: age}, nil
+}
+
+func userLookupError(err error) error {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return ErrUserNotFound
+	}
+	return err
 }

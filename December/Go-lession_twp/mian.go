@@ -1,16 +1,44 @@
 package main
 
 import (
-	"fmt"
+	"log"
+	"os"
 
+	"go-learning/database"
+	"go-learning/handler"
+	"go-learning/repository"
 	"go-learning/router"
+	"go-learning/service"
 )
 
 func main() {
-	r := router.SetupRouter()
+	if err := run(); err != nil {
+		log.Println(err)
+		os.Exit(1)
+	}
+}
 
-	if err := r.Run("127.0.0.1:8080"); err != nil {
-		fmt.Println(err)
+func run() error {
+	db, err := database.Connect()
+	if err != nil {
+		return err
 	}
 
+	sqlDB, err := db.DB()
+	if err != nil {
+		return err
+	}
+	defer sqlDB.Close()
+
+	if err := sqlDB.Ping(); err != nil {
+		return err
+	}
+
+	repo := repository.NewUserRepository(db)
+	svc := service.NewUserService(repo)
+	h := handler.NewUserHandler(svc)
+
+	r := router.Setup(h)
+
+	return r.Run("127.0.0.1:8080")
 }

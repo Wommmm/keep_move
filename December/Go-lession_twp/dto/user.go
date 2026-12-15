@@ -2,7 +2,7 @@ package dto
 
 type UserRequest struct {
 	Name string `json:"name" binding:"required,max=50"`
-	Age  *int   `json:"age" binding:"gte=0,lte=150"`
+	Age  *int   `json:"age" binding:"required,gte=0,lte=150"`
 }
 
 type UserResponse struct {

@@ -7,23 +7,17 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func SetupRouter() *gin.Engine {
+func Setup(h *handler.UserHandler) *gin.Engine {
 	r := gin.Default()
 
-	r.Use(middleware.Timing)
-
-	public := r.Group("/users")
-
-	public.GET("", handler.ListUsers)
-	public.GET("/:id", handler.GetUser)
-
-	protected := r.Group("/users")
-
-	protected.Use(middleware.Auth)
-
-	protected.POST("", handler.CreateUser)
-	protected.PUT("/:id", handler.UpdateUser)
-	protected.DELETE("/:id", handler.DeleteUser)
+	users := r.Group("/users")
+	{
+		users.GET("", h.GetAll)
+		users.GET("/:id", h.GetByID)
+		users.POST("", middleware.Auth, h.Create)
+		users.PUT("/:id", middleware.Auth, h.Update)
+		users.DELETE("/:id", middleware.Auth, h.Delete)
+	}
 
 	return r
 }

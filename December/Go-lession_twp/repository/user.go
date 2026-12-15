@@ -1,79 +1,77 @@
 package repository
 
 import (
-	"strconv"
-	"sync"
-
 	"go-learning/model"
+
+	"gorm.io/gorm"
 )
 
-var users = map[string]model.User{
-	"1": model.NewUser("Tom", 20),
-	"2": model.NewUser("Alice", 25),
-	"3": model.NewUser("Jack", 30),
+type UserRepository struct {
+	db *gorm.DB
 }
 
-var mu sync.RWMutex
-var nextID = 4
-
-func GetUser(id string) (model.User, bool) {
-	mu.RLock()
-	defer mu.RUnlock()
-
-	u, ok := users[id]
-
-	return u, ok
+func NewUserRepository(db *gorm.DB) *UserRepository {
+	return &UserRepository{db: db}
 }
 
-func ListUsers(name string) []model.User {
-	mu.RLock()
-	defer mu.RUnlock()
+// 查询所有用户
+func (r *UserRepository) GetAll(name string) ([]model.User, error) {
+	users := make([]model.User, 0)
+	query := r.db
+	if name != "" {
+		query = query.Where("name = ?", name)
+	}
+	err := query.Find(&users).Error
+	return users, err
+}
 
-	result := make([]model.User, 0)
+// 根据 ID 查询用户
+func (r *UserRepository) GetByID(id uint) (*model.User, error) {
+	var user model.User
 
-	for _, u := range users {
-		if name == "" || u.Name == name {
-			result = append(result, u)
-		}
+	if err := r.db.First(&user, id).Error; err != nil {
+		return nil, err
 	}
 
-	return result
+	return &user, nil
 }
 
-func CreateUser(u model.User) string {
-	mu.Lock()
-	defer mu.Unlock()
-
-	id := strconv.Itoa(nextID)
-	nextID++
-
-	users[id] = u
-
-	return id
+// 创建用户
+func (r *UserRepository) Create(user *model.User) error {
+	return r.db.Create(user).Error
 }
 
-func UpdateUser(id string, u model.User) bool {
-	mu.Lock()
-	defer mu.Unlock()
+// 更新用户
+func (r *UserRepository) Update(id uint, name string, age int) error {
+	result := r.db.Model(&model.User{}).
+		Where("id = ?", id).
+		Updates(map[string]any{
+			"name": name,
+			"age":  age,
+		})
 
-	if _, ok := users[id]; !ok {
-		return false
+	if result.Error != nil {
+		return result.Error
 	}
 
-	users[id] = u
-
-	return true
-}
-
-func DeleteUser(id string) bool {
-	mu.Lock()
-	defer mu.Unlock()
-
-	if _, ok := users[id]; !ok {
-		return false
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
 	}
 
-	delete(users, id)
+	return nil
+}
 
-	return true
+// 删除用户
+func (r *UserRepository) Delete(id uint) error {
+	result := r.db.Delete(&model.User{}, id)
+
+	if result.Error != nil {
+		return result.Error
+	}
+
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+
+	return nil
 }
